@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAST OF US — Lowering Smoking Reminder &amp; Calculator</title>
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="Smoking taper calculator, live interval reminder timer, savings projection, and 4-7-8 craving SOS tool." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LAST OF US" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      accent-color: #0f766e;
+    }
+    @keyframes breathePulse {
+      0%, 100% { transform: scale(0.85); opacity: 0.75; }
+      50% { transform: scale(1.15); opacity: 1; }
+    }
+    .breathe-circle {
+      transition: transform 1s ease-in-out, background-color 0.6s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="wind" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">LAST OF US</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Smoking Taper Calculator &amp; Interval Reminder</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-install-app" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-teal-700 bg-teal-700 text-white hover:bg-teal-800 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Install</span>
+        </button>
+        <button id="btn-sound-toggle" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          <i id="icon-sound" data-lucide="volume-2" class="w-4 h-4 text-teal-700"></i>
+          <span id="label-sound" class="hidden sm:inline">Sound On</span>
+        </button>
+        <button id="btn-test-alert" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="bell-ring" class="w-4 h-4 text-amber-600"></i>
+          <span class="hidden sm:inline">Test Alert</span>
+        </button>
+        <button id="btn-open-reset" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Top KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-1">
+          <span>Today's Allowance</span>
+          <span id="kpi-status-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">On Track</span>
+        </div>
+        <div class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">
+          <span id="kpi-today-used">0</span><span class="text-slate-400 text-lg font-medium"> / <span id="kpi-today-limit">12</span></span>
+        </div>
+        <p id="kpi-today-sub" class="text-xs text-slate-500 mt-1">12 remaining today</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-1">
+          <span>Next Allowed In</span>
+          <i data-lucide="timer" class="w-4 h-4 text-teal-600"></i>
+        </div>
+        <div id="kpi-countdown" class="text-2xl sm:text-3xl font-bold text-teal-700 tabular-nums">Ready</div>
+        <p id="kpi-interval-sub" class="text-xs text-slate-500 mt-1">Target gap: 1h 20m</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-1">
+          <span>Annual Savings</span>
+          <i data-lucide="piggy-bank" class="w-4 h-4 text-emerald-600"></i>
+        </div>
+        <div id="kpi-annual-savings" class="text-2xl sm:text-3xl font-bold text-emerald-700 tabular-nums">₹0</div>
+        <p id="kpi-weekly-savings-sub" class="text-xs text-slate-500 mt-1">₹0 / week at target</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-500 mb-1">
+          <span>Avoided in Plan</span>
+          <i data-lucide="shield-check" class="w-4 h-4 text-teal-600"></i>
+        </div>
+        <div id="kpi-avoided" class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">0</div>
+        <p id="kpi-cravings-resisted" class="text-xs text-slate-500 mt-1">0 cravings resisted today</p>
+      </div>
+    </section>
+
+    <!-- Main 2-Column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Reminder Timer & Calculator Inputs -->
+      <div class="lg:col-span-5 space-y-6">
+        <!-- Interval Reminder & Action Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900">Interval Reminder</h2>
+              <p class="text-xs text-slate-500">Space cigarettes out to lower nicotine dependence</p>
+            </div>
+            <span id="week-pill" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 text-xs font-semibold">Week 1</span>
+          </div>
+
+          <!-- Progress Ring / Bar Box -->
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-3">
+            <div class="flex items-baseline justify-between">
+              <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Wait Timer</span>
+              <span id="next-time-label" class="text-xs font-medium text-slate-600">No log yet today</span>
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <div id="timer-display" class="text-3xl sm:text-4xl font-bold text-slate-900 tabular-nums tracking-tight">00:00:00</div>
+              <span id="timer-state-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Window Open</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="timer-progress-bar" class="h-full bg-teal-600 rounded-full transition-all duration-500" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="btn-log-cig" type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold shadow-sm transition active:scale-[0.99]">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Log Cigarette</span>
+            </button>
+            <button id="btn-resist-craving" type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-sm font-semibold transition active:scale-[0.99]">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Resisted Craving</span>
+            </button>
+          </div>
+
+          <button id="btn-open-sos" type="button" class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-sm font-medium transition">
+            <i data-lucide="heart-pulse" class="w-4 h-4 text-amber-600"></i>
+            <span>Craving SOS: 4-7-8 Breathing &amp; 5-Min Delay</span>
+          </button>
+
+          <!-- Reminder Settings -->
+          <div class="pt-3 border-t border-slate-100 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="text-xs">
+                <p class="font-medium text-slate-700">Browser Push Alerts</p>
+                <p id="notif-status-text" class="text-slate-500">Notify when cooldown timer ends</p>
+              </div>
+              <button id="btn-toggle-notif" type="button" role="switch" aria-checked="false" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-200 transition-colors duration-200">
+                <span id="notif-knob" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 translate-x-0"></span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Taper Calculator Form -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-slate-900">Taper Calculator</h2>
+            <select id="input-currency" class="text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="₹">INR (₹)</option>
+              <option value="$">USD ($)</option>
+              <option value="€">EUR (€)</option>
+              <option value="£">GBP (£)</option>
+            </select>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Current Cigs/Day -->
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <label for="input-current" class="text-slate-700">Current cigarettes / day</label>
+                <span id="val-current" class="text-teal-700 font-semibold tabular-nums">15</span>
+              </div>
+              <input id="input-current" type="range" min="1" max="60" value="15" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer" />
+            </div>
+
+            <!-- Target Cigs/Day -->
+            <div>
+              <div class="flex justify-between text-xs font-medium mb-1">
+                <label for="input-target" class="text-slate-700">Target cigarettes / day</label>
+                <span id="val-target" class="text-teal-700 font-semibold tabular-nums">0 (Quit)</span>
+              </div>
+              <input id="input-target" type="range" min="0" max="59" value="0" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer" />
+            </div>
+
+            <!-- Duration & Active Week -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="input-weeks" class="block text-xs font-medium text-slate-700 mb-1">Plan duration (weeks)</label>
+                <input id="input-weeks" type="number" min="1" max="52" value="8" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 tabular-nums" />
+              </div>
+              <div>
+                <label for="input-active-week" class="block text-xs font-medium text-slate-700 mb-1">Current week</label>
+                <select id="input-active-week" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 tabular-nums"></select>
+              </div>
+            </div>
+
+            <!-- Taper Curve -->
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1.5">Reduction pace</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-pace="gentle" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">Gentle Start</button>
+                <button type="button" data-pace="linear" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-semibold border border-teal-600 bg-teal-50 text-teal-800 transition">Steady</button>
+                <button type="button" data-pace="fast" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">Fast Start</button>
+              </div>
+            </div>
+
+            <!-- Pack Price & Sticks per Pack -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="input-pack-price" class="block text-xs font-medium text-slate-700 mb-1">Price per pack</label>
+                <input id="input-pack-price" type="number" min="1" step="1" value="340" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 tabular-nums" />
+              </div>
+              <div>
+                <label for="input-pack-size" class="block text-xs font-medium text-slate-700 mb-1">Sticks per pack</label>
+                <input id="input-pack-size" type="number" min="1" max="50" value="20" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 tabular-nums" />
+              </div>
+            </div>
+
+            <!-- Waking Hours -->
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="input-wake-start" class="block text-xs font-medium text-slate-700 mb-1">Day starts</label>
+                <input id="input-wake-start" type="time" value="07:00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+              <div>
+                <label for="input-wake-end" class="block text-xs font-medium text-slate-700 mb-1">Day ends</label>
+                <input id="input-wake-end" type="time" value="23:00" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Chart, Weekly Plan & Daily Log -->
+      <div class="lg:col-span-7 space-y-6">
+        <!-- Chart Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900">Taper Trajectory</h2>
+              <p class="text-xs text-slate-500">Projected step-down &amp; cumulative savings</p>
+            </div>
+            <div class="inline-flex rounded-xl bg-slate-100 p-1">
+              <button id="tab-chart-limit" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition">Daily Limit</button>
+              <button id="tab-chart-savings" type="button" class="px-3 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition">Savings</button>
+            </div>
+          </div>
+          <div class="relative h-64 sm:h-72 w-full">
+            <canvas id="taper-chart"></canvas>
+          </div>
+        </section>
+
+        <!-- Weekly Schedule Table -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-semibold text-slate-900">Weekly Step-Down Schedule</h2>
+            <span id="schedule-summary" class="text-xs text-slate-500"></span>
+          </div>
+          <div class="overflow-x-auto max-h-72 overflow-y-auto rounded-xl border border-slate-100">
+            <table class="w-full text-left text-xs sm:text-sm">
+              <thead class="bg-slate-50 text-slate-600 font-semibold sticky top-0 border-b border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3">Week</th>
+                  <th class="py-2.5 px-3">Daily Limit</th>
+                  <th class="py-2.5 px-3">Wait Gap</th>
+                  <th class="py-2.5 px-3 text-right">Weekly Saved</th>
+                </tr>
+              </thead>
+              <tbody id="schedule-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Today's Log -->
+        <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-slate-900">Today's Activity Log</h2>
+              <p class="text-xs text-slate-500">Track cigarettes &amp; resisted cravings</p>
+            </div>
+            <button id="btn-clear-today" type="button" class="text-xs font-medium text-slate-500 hover:text-rose-600 transition">Clear Today</button>
+          </div>
+          <div id="log-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Craving SOS Modal -->
+  <div id="modal-sos" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-5 border border-slate-200">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+            <i data-lucide="wind" class="w-4 h-4"></i>
+          </span>
+          <h3 class="text-base font-bold text-slate-900">Craving SOS — Ride the Wave</h3>
+        </div>
+        <button id="btn-close-sos" type="button" class="text-slate-400 hover:text-slate-700 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600">Most nicotine cravings peak and fade within 3 to 5 minutes. Follow the breathing circle until the wave passes.</p>
+
+      <!-- Breathing Visualizer -->
+      <div class="flex flex-col items-center justify-center py-6 bg-slate-50 rounded-2xl border border-slate-100">
+        <div id="sos-circle" class="breathe-circle w-28 h-28 rounded-full bg-teal-600/20 border-4 border-teal-600 flex items-center justify-center">
+          <span id="sos-phase-text" class="text-sm font-bold text-teal-900">Ready</span>
+        </div>
+        <div id="sos-phase-timer" class="mt-4 text-xs font-medium text-slate-500">4s Inhale · 7s Hold · 8s Exhale</div>
+      </div>
+
+      <div class="flex items-center justify-between bg-amber-50 px-4 py-2.5 rounded-xl border border-amber-100">
+        <span class="text-xs font-medium text-amber-900">5-Minute Delay Timer</span>
+        <span id="sos-delay-timer" class="text-base font-bold text-amber-800 tabular-nums">05:00</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btn-sos-toggle" type="button" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold transition">Start Session</button>
+        <button id="btn-sos-success" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Craving Passed!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="modal-reset" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 border border-slate-200">
+      <h3 class="text-base font-bold text-slate-900">Reset All Data?</h3>
+      <p class="text-xs text-slate-600">This will clear today's activity logs and restore the taper calculator to its default settings.</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="btn-cancel-reset" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="btn-confirm-reset" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Reset Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'stepdown_smoking_taper_v1';
+
+      const DEFAULT_STATE = {
+        currentCigs: 15,
+        targetCigs: 0,
+        weeks: 8,
+        activeWeek: 1,
+        pace: 'linear', // 'gentle' | 'linear' | 'fast'
+        packPrice: 340,
+        packSize: 20,
+        currency: '₹',
+        wakeStart: '07:00',
+        wakeEnd: '23:00',
+        soundEnabled: true,
+        notificationsEnabled: false,
+        chartMode: 'limit', // 'limit' | 'savings'
+        logs: [], // { id, type: 'cig' | 'resist', ts: number }
+        cooldownNotifiedForTs: null
+      };
+
+      let state = loadState();
+      let taperChart = null;
+      let timerInterval = null;
+      let sosInterval = null;
+      let sosRunning = false;
+      let sosDelayRemaining = 300;
+      let sosBreathTick = 0;
+
+      // --- Storage ---
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { ...DEFAULT_STATE };
+          const parsed = JSON.parse(raw);
+          const merged = { ...DEFAULT_STATE, ...parsed };
+          // Filter logs to today only
+          const startOfToday = new Date();
+          startOfToday.setHours(0, 0, 0, 0);
+          merged.logs = Array.isArray(merged.logs)
+            ? merged.logs.filter(l => typeof l.ts === 'number' && l.ts >= startOfToday.getTime())
+            : [];
+          return merged;
+        } catch (e) {
+          return { ...DEFAULT_STATE };
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage errors in restricted environments
+        }
+      }
+
+      // --- Helpers ---
+      function parseTimeToMinutes(str) {
+        const parts = (str || '07:00').split(':');
+        const h = parseInt(parts[0], 10) || 0;
+        const m = parseInt(parts[1], 10) || 0;
+        return h * 60 + m;
+      }
+
+      function getWakingMinutes() {
+        const start = parseTimeToMinutes(state.wakeStart);
+        const end = parseTimeToMinutes(state.wakeEnd);
+        let diff = end - start;
+        if (diff <= 0) diff += 24 * 60;
+        return Math.max(60, diff);
+      }
+
+      function formatDurationShort(minutes) {
+        if (!isFinite(minutes) || minutes <= 0) return 'N/A';
+        const mins = Math.round(minutes);
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        if (h === 0) return m + 'm';
+        if (m === 0) return h + 'h';
+        return h + 'h ' + m + 'm';
+      }
+
+      function formatHMS(ms) {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+      }
+
+      function formatMoney(amount) {
+        const rounded = Math.round(amount);
+        return state.currency + rounded.toLocaleString();
+      }
+
+      function showToast(message, tone) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = {
+          teal: 'bg-teal-800 text-white border-teal-700',
+          emerald: 'bg-emerald-700 text-white border-emerald-600',
+          amber: 'bg-amber-600 text-white border-amber-500',
+          rose: 'bg-rose-700 text-white border-rose-600'
+        };
+        toast.className = 'pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 ' + (colors[tone] || colors.teal);
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3500);
+      }
+
+      function playChime() {
+        if (!state.soundEnabled) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          [523.25, 659.25].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.12 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.12);
+            osc.stop(now + idx * 0.12 + 0.36);
+          });
+        } catch (e) {
+          // Ignore audio errors
+        }
+      }
+
+      function triggerBrowserNotification(title, body) {
+        if (!state.notificationsEnabled) return;
+        try {
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(title, { body });
+          }
+        } catch (e) {
+          // Ignore if blocked in iframe
+        }
+      }
+
+      // --- Taper Calculation ---
+      function computeSchedule() {
+        const start = Math.max(1, Number(state.currentCigs) || 15);
+        const target = Math.min(start - 1, Math.max(0, Number(state.targetCigs) || 0));
+        const weeks = Math.max(1, Math.min(52, Number(state.weeks) || 8));
+        const costPerCig = (Number(state.packPrice) || 0) / Math.max(1, Number(state.packSize) || 20);
+        const wakingMins = getWakingMinutes();
+
+        const schedule = [];
+        let totalAvoided = 0;
+        let cumulativeSavings = 0;
+
+        for (let w = 1; w <= weeks; w++) {
+          const t = weeks === 1 ? 1 : (w - 1) / (weeks - 1);
+          let factor = t;
+          if (state.pace === 'gentle') {
+            factor = Math.pow(t, 1.55); // slower drop at first
+          } else if (state.pace === 'fast') {
+            factor = Math.pow(t, 0.62); // faster drop early
+          }
+          // On final week, hit target exactly
+          const rawLimit = w === weeks ? target : start - (start - target) * factor;
+          const dailyLimit = Math.max(target, Math.round(rawLimit));
+          const avoidedPerDay = Math.max(0, start - dailyLimit);
+          const weeklyAvoided = avoidedPerDay * 7;
+          const weeklySaved = weeklyAvoided * costPerCig;
+          totalAvoided += weeklyAvoided;
+          cumulativeSavings += weeklySaved;
+
+          const intervalMins = dailyLimit > 0 ? wakingMins / dailyLimit : 0;
+
+          schedule.push({
+            week: w,
+            dailyLimit,
+            intervalMins,
+            weeklySaved,
+            cumulativeSavings
+          });
+        }
+
+        const annualSavingsAtTarget = Math.max(0, start - target) * 365 * costPerCig;
+        const weeklySavingsAtTarget = Math.max(0, start - target) * 7 * costPerCig;
+
+        return {
+          schedule,
+          totalAvoided,
+          annualSavingsAtTarget,
+          weeklySavingsAtTarget,
+          costPerCig
+        };
+      }
+
+      // --- Render Functions ---
+      function syncInputs() {
+        document.getElementById('input-currency').value = state.currency;
+        document.getElementById('input-current').value = state.currentCigs;
+        document.getElementById('val-current').textContent = state.currentCigs;
+
+        const targetInput = document.getElementById('input-target');
+        targetInput.max = Math.max(0, state.currentCigs - 1);
+        if (state.targetCigs >= state.currentCigs) {
+          state.targetCigs = Math.max(0, state.currentCigs - 1);
+        }
+        targetInput.value = state.targetCigs;
+        document.getElementById('val-target').textContent = state.targetCigs === 0 ? '0 (Quit)' : state.targetCigs;
+
+        document.getElementById('input-weeks').value = state.weeks;
+        document.getElementById('input-pack-price').value = state.packPrice;
+        document.getElementById('input-pack-size').value = state.packSize;
+        document.getElementById('input-wake-start').value = state.wakeStart;
+        document.getElementById('input-wake-end').value = state.wakeEnd;
+
+        // Active week dropdown
+        const activeWeekSel = document.getElementById('input-active-week');
+        if (state.activeWeek > state.weeks) state.activeWeek = state.weeks;
+        activeWeekSel.innerHTML = '';
+        for (let w = 1; w <= state.weeks; w++) {
+          const opt = document.createElement('option');
+          opt.value = w;
+          opt.textContent = 'Week ' + w;
+          if (w === state.activeWeek) opt.selected = true;
+          activeWeekSel.appendChild(opt);
+        }
+
+        // Pace buttons
+        document.querySelectorAll('.pace-btn').forEach(btn => {
+          const active = btn.dataset.pace === state.pace;
+          btn.className = active
+            ? 'pace-btn px-2.5 py-2 rounded-xl text-xs font-semibold border border-teal-600 bg-teal-50 text-teal-800 transition'
+            : 'pace-btn px-2.5 py-2 rounded-xl text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition';
+        });
+
+        // Sound button
+        const iconSound = document.getElementById('icon-sound');
+        const labelSound = document.getElementById('label-sound');
+        if (state.soundEnabled) {
+          iconSound.setAttribute('data-lucide', 'volume-2');
+          iconSound.className = 'w-4 h-4 text-teal-700';
+          labelSound.textContent = 'Sound On';
+        } else {
+          iconSound.setAttribute('data-lucide', 'volume-x');
+          iconSound.className = 'w-4 h-4 text-slate-400';
+          labelSound.textContent = 'Muted';
+        }
+
+        // Notification switch
+        const notifBtn = document.getElementById('btn-toggle-notif');
+        const notifKnob = document.getElementById('notif-knob');
+        notifBtn.setAttribute('aria-checked', String(state.notificationsEnabled));
+        notifBtn.className = state.notificationsEnabled
+          ? 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-teal-600 transition-colors duration-200'
+          : 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-slate-200 transition-colors duration-200';
+        notifKnob.className = state.notificationsEnabled
+          ? 'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 translate-x-5'
+          : 'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 translate-x-0';
+
+        // Chart tabs
+        const tabLimit = document.getElementById('tab-chart-limit');
+        const tabSavings = document.getElementById('tab-chart-savings');
+        if (state.chartMode === 'limit') {
+          tabLimit.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition';
+          tabSavings.className = 'px-3 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+        } else {
+          tabSavings.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition';
+          tabLimit.className = 'px-3 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+        }
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderAll() {
+        syncInputs();
+        const calc = computeSchedule();
+        const activeRow = calc.schedule[state.activeWeek - 1] || calc.schedule[0];
+
+        const cigLogs = state.logs.filter(l => l.type === 'cig');
+        const resistLogs = state.logs.filter(l => l.type === 'resist');
+        const usedToday = cigLogs.length;
+        const limitToday = activeRow.dailyLimit;
+
+        // KPIs
+        document.getElementById('kpi-today-used').textContent = usedToday;
+        document.getElementById('kpi-today-limit').textContent = limitToday;
+        const remaining = limitToday - usedToday;
+        document.getElementById('kpi-today-sub').textContent =
+          remaining > 0
+            ? remaining + ' remaining today'
+            : remaining === 0
+              ? 'Daily limit reached'
+              : Math.abs(remaining) + ' over today\'s target';
+
+        const statusBadge = document.getElementById('kpi-status-badge');
+        if (usedToday < limitToday) {
+          statusBadge.textContent = 'On Track';
+          statusBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700';
+        } else if (usedToday === limitToday) {
+          statusBadge.textContent = 'At Limit';
+          statusBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700';
+        } else {
+          statusBadge.textContent = 'Over Limit';
+          statusBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700';
+        }
+
+        document.getElementById('kpi-interval-sub').textContent =
+          activeRow.dailyLimit > 0
+            ? 'Target gap: ' + formatDurationShort(activeRow.intervalMins)
+            : 'Target: Smoke-free';
+
+        document.getElementById('kpi-annual-savings').textContent = formatMoney(calc.annualSavingsAtTarget);
+        document.getElementById('kpi-weekly-savings-sub').textContent = formatMoney(calc.weeklySavingsAtTarget) + ' / week at target';
+        document.getElementById('kpi-avoided').textContent = calc.totalAvoided.toLocaleString();
+        document.getElementById('kpi-cravings-resisted').textContent = resistLogs.length + ' craving' + (resistLogs.length === 1 ? '' : 's') + ' resisted today';
+        document.getElementById('week-pill').textContent = 'Week ' + state.activeWeek + ' of ' + state.weeks;
+
+        renderScheduleTable(calc.schedule);
+        renderChart(calc.schedule);
+        renderLogs();
+        updateTimerUI(activeRow);
+      }
+
+      function renderScheduleTable(schedule) {
+        const tbody = document.getElementById('schedule-tbody');
+        tbody.innerHTML = '';
+        document.getElementById('schedule-summary').textContent = state.weeks + ' weeks · ' + state.pace + ' pace';
+
+        schedule.forEach(row => {
+          const tr = document.createElement('tr');
+          const isCurrent = row.week === state.activeWeek;
+          tr.className = isCurrent
+            ? 'bg-teal-50/70 font-medium text-teal-950 cursor-pointer'
+            : 'hover:bg-slate-50 text-slate-700 cursor-pointer';
+          tr.addEventListener('click', () => {
+            state.activeWeek = row.week;
+            saveState();
+            renderAll();
+          });
+
+          tr.innerHTML = `
+            <td class="py-2.5 px-3">
+              <div class="flex items-center gap-1.5">
+                <span>Week ${row.week}</span>
+                ${isCurrent ? '<span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-teal-700 text-white">Active</span>' : ''}
+              </div>
+            </td>
+            <td class="py-2.5 px-3 tabular-nums">${row.dailyLimit === 0 ? '<span class="text-emerald-700 font-semibold">0 (Smoke-free)</span>' : row.dailyLimit + ' / day'}</td>
+            <td class="py-2.5 px-3 tabular-nums">${row.dailyLimit > 0 ? formatDurationShort(row.intervalMins) : '—'}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-emerald-700 font-medium">${formatMoney(row.weeklySaved)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderChart(schedule) {
+        const ctx = document.getElementById('taper-chart').getContext('2d');
+        const labels = schedule.map(r => 'W' + r.week);
+        const isLimit = state.chartMode === 'limit';
+        const data = isLimit
+          ? schedule.map(r => r.dailyLimit)
+          : schedule.map(r => Math.round(r.cumulativeSavings));
+
+        if (taperChart) {
+          taperChart.destroy();
+        }
+
+        taperChart = new Chart(ctx, {
+          type: isLimit ? 'line' : 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: isLimit ? 'Daily Cigarette Limit' : 'Cumulative Savings (' + state.currency + ')',
+              data,
+              borderColor: isLimit ? '#0f766e' : '#059669',
+              backgroundColor: isLimit ? 'rgba(15, 118, 110, 0.12)' : 'rgba(16, 185, 129, 0.75)',
+              borderWidth: 2.5,
+              fill: isLimit,
+              tension: 0.3,
+              borderRadius: isLimit ? 0 : 6,
+              pointRadius: isLimit ? 4 : 0,
+              pointBackgroundColor: '#0f766e'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctxItem) => {
+                    const val = ctxItem.parsed.y;
+                    return isLimit ? val + ' cigarettes / day' : state.currency + val.toLocaleString() + ' saved';
+                  }
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                grid: { color: '#f1f5f9' },
+                ticks: {
+                  precision: 0,
+                  callback: (v) => isLimit ? v : state.currency + v.toLocaleString()
+                }
+              },
+              x: {
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      function renderLogs() {
+        const list = document.getElementById('log-list');
+        if (state.logs.length === 0) {
+          list.innerHTML = '<div class="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">No activity logged today yet. Tap "Log Cigarette" or "Resisted Craving" to begin tracking.</div>';
+          return;
+        }
+        list.innerHTML = '';
+        const sorted = [...state.logs].sort((a, b) => b.ts - a.ts);
+        sorted.forEach(item => {
+          const d = new Date(item.ts);
+          const timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const isCig = item.type === 'cig';
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between px-3 py-2 rounded-xl border border-slate-100 bg-slate-50/70';
+          row.innerHTML = `
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full ${isCig ? 'bg-amber-500' : 'bg-emerald-500'}"></span>
+              <div>
+                <p class="text-xs font-semibold text-slate-800">${isCig ? 'Cigarette Logged' : 'Craving Resisted'}</p>
+                <p class="text-[11px] text-slate-500">${timeStr}</p>
+              </div>
+            </div>
+            <button type="button" class="remove-log-btn text-xs text-slate-400 hover:text-rose-600 px-2 py-1 rounded-lg transition" data-id="${item.id}">Remove</button>
+          `;
+          list.appendChild(row);
+        });
+
+        list.querySelectorAll('.remove-log-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.id;
+            state.logs = state.logs.filter(l => l.id !== id);
+            saveState();
+            renderAll();
+          });
+        });
+      }
+
+      function updateTimerUI(activeRow) {
+        if (!activeRow) {
+          const calc = computeSchedule();
+          activeRow = calc.schedule[state.activeWeek - 1] || calc.schedule[0];
+        }
+        const cigLogs = state.logs.filter(l => l.type === 'cig').sort((a, b) => b.ts - a.ts);
+        const timerDisplay = document.getElementById('timer-display');
+        const kpiCountdown = document.getElementById('kpi-countdown');
+        const stateBadge = document.getElementById('timer-state-badge');
+        const progressBar = document.getElementById('timer-progress-bar');
+        const nextTimeLabel = document.getElementById('next-time-label');
+
+        if (activeRow.dailyLimit === 0) {
+          timerDisplay.textContent = 'Smoke-Free';
+          kpiCountdown.textContent = '0 / day';
+          stateBadge.textContent = 'Target Reached';
+          stateBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+          progressBar.style.width = '100%';
+          nextTimeLabel.textContent = 'Smoke-free week';
+          return;
+        }
+
+        if (cigLogs.length === 0) {
+          timerDisplay.textContent = '00:00:00';
+          kpiCountdown.textContent = 'Ready';
+          stateBadge.textContent = 'Window Open';
+          stateBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+          progressBar.style.width = '100%';
+          nextTimeLabel.textContent = 'No log yet today';
+          return;
+        }
+
+        const lastTs = cigLogs[0].ts;
+        const intervalMs = activeRow.intervalMins * 60 * 1000;
+        const targetTs = lastTs + intervalMs;
+        const now = Date.now();
+        const remainingMs = targetTs - now;
+
+        const targetDate = new Date(targetTs);
+        nextTimeLabel.textContent = 'Next at ' + targetDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        if (remainingMs <= 0) {
+          timerDisplay.textContent = '00:00:00';
+          kpiCountdown.textContent = 'Ready';
+          stateBadge.textContent = 'Window Open';
+          stateBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+          progressBar.style.width = '100%';
+          progressBar.className = 'h-full bg-emerald-600 rounded-full transition-all duration-500';
+
+          if (state.cooldownNotifiedForTs !== lastTs) {
+            state.cooldownNotifiedForTs = lastTs;
+            saveState();
+            playChime();
+            showToast('Wait interval complete — or skip this one to stay ahead!', 'emerald');
+            triggerBrowserNotification('LAST OF US Reminder', 'Your wait interval is complete. Ready or skip to save!');
+          }
+        } else {
+          const formatted = formatHMS(remainingMs);
+          timerDisplay.textContent = formatted;
+          kpiCountdown.textContent = formatted;
+          stateBadge.textContent = 'Wait';
+          stateBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800';
+          const pct = Math.min(100, Math.max(0, ((intervalMs - remainingMs) / intervalMs) * 100));
+          progressBar.style.width = pct.toFixed(1) + '%';
+          progressBar.className = 'h-full bg-teal-600 rounded-full transition-all duration-500';
+        }
+      }
+
+      // --- Craving SOS Logic ---
+      function updateSosUI() {
+        const circle = document.getElementById('sos-circle');
+        const phaseText = document.getElementById('sos-phase-text');
+        const delayEl = document.getElementById('sos-delay-timer');
+
+        const m = Math.floor(sosDelayRemaining / 60);
+        const s = sosDelayRemaining % 60;
+        delayEl.textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+
+        if (!sosRunning) {
+          circle.style.transform = 'scale(0.9)';
+          phaseText.textContent = 'Ready';
+          return;
+        }
+
+        // 4-7-8 cycle = 19 seconds
+        const cyclePos = sosBreathTick % 19;
+        if (cyclePos < 4) {
+          phaseText.textContent = 'Inhale (' + (4 - cyclePos) + ')';
+          circle.style.transform = 'scale(1.22)';
+          circle.style.backgroundColor = 'rgba(13, 148, 136, 0.28)';
+        } else if (cyclePos < 11) {
+          phaseText.textContent = 'Hold (' + (11 - cyclePos) + ')';
+          circle.style.transform = 'scale(1.22)';
+          circle.style.backgroundColor = 'rgba(217, 119, 6, 0.22)';
+        } else {
+          phaseText.textContent = 'Exhale (' + (19 - cyclePos) + ')';
+          circle.style.transform = 'scale(0.85)';
+          circle.style.backgroundColor = 'rgba(16, 185, 129, 0.2)';
+        }
+      }
+
+      function stopSosSession() {
+        sosRunning = false;
+        if (sosInterval) {
+          clearInterval(sosInterval);
+          sosInterval = null;
+        }
+        document.getElementById('btn-sos-toggle').textContent = 'Start Session';
+        updateSosUI();
+      }
+
+      function startSosSession() {
+        if (sosInterval) clearInterval(sosInterval);
+        sosRunning = true;
+        sosBreathTick = 0;
+        document.getElementById('btn-sos-toggle').textContent = 'Pause';
+        updateSosUI();
+        sosInterval = setInterval(() => {
+          sosBreathTick++;
+          if (sosDelayRemaining > 0) {
+            sosDelayRemaining--;
+          } else {
+            stopSosSession();
+            playChime();
+            showToast('5-minute delay complete! Great job riding out the craving.', 'emerald');
+          }
+          updateSosUI();
+        }, 1000);
+      }
+
+      // --- Event Listeners ---
+      function bindEvents() {
+        document.getElementById('input-current').addEventListener('input', (e) => {
+          state.currentCigs = parseInt(e.target.value, 10) || 1;
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('input-target').addEventListener('input', (e) => {
+          state.targetCigs = parseInt(e.target.value, 10) || 0;
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('input-weeks').addEventListener('input', (e) => {
+          const val = parseInt(e.target.value, 10);
+          if (val >= 1 && val <= 52) {
+            state.weeks = val;
+            saveState();
+            renderAll();
+          }
+        });
+
+        document.getElementById('input-active-week').addEventListener('change', (e) => {
+          state.activeWeek = parseInt(e.target.value, 10) || 1;
+          saveState();
+          renderAll();
+        });
+
+        document.querySelectorAll('.pace-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.pace = btn.dataset.pace;
+            saveState();
+            renderAll();
+          });
+        });
+
+        document.getElementById('input-pack-price').addEventListener('input', (e) => {
+          state.packPrice = Math.max(1, parseFloat(e.target.value) || 0);
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('input-pack-size').addEventListener('input', (e) => {
+          state.packSize = Math.max(1, parseInt(e.target.value, 10) || 20);
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('input-currency').addEventListener('change', (e) => {
+          state.currency = e.target.value;
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('input-wake-start').addEventListener('change', (e) => {
+          state.wakeStart = e.target.value || '07:00';
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('input-wake-end').addEventListener('change', (e) => {
+          state.wakeEnd = e.target.value || '23:00';
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('tab-chart-limit').addEventListener('click', () => {
+          state.chartMode = 'limit';
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('tab-chart-savings').addEventListener('click', () => {
+          state.chartMode = 'savings';
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('btn-log-cig').addEventListener('click', () => {
+          state.logs.push({
+            id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            type: 'cig',
+            ts: Date.now()
+          });
+          state.cooldownNotifiedForTs = null;
+          saveState();
+          renderAll();
+          showToast('Cigarette logged. Wait timer started.', 'teal');
+        });
+
+        document.getElementById('btn-resist-craving').addEventListener('click', () => {
+          state.logs.push({
+            id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            type: 'resist',
+            ts: Date.now()
+          });
+          playChime();
+          saveState();
+          renderAll();
+          showToast('Craving resisted! Every skip speeds up your progress.', 'emerald');
+        });
+
+        document.getElementById('btn-clear-today').addEventListener('click', () => {
+          state.logs = [];
+          state.cooldownNotifiedForTs = null;
+          saveState();
+          renderAll();
+          showToast('Today\'s logs cleared.', 'teal');
+        });
+
+        document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+          state.soundEnabled = !state.soundEnabled;
+          if (state.soundEnabled) playChime();
+          saveState();
+          syncInputs();
+        });
+
+        document.getElementById('btn-test-alert').addEventListener('click', () => {
+          playChime();
+          showToast('Reminder check: Stay hydrated and take 3 deep breaths.', 'amber');
+          triggerBrowserNotification('LAST OF US Check-in', 'Stay hydrated and take 3 deep breaths.');
+        });
+
+        document.getElementById('btn-toggle-notif').addEventListener('click', async () => {
+          if (!state.notificationsEnabled) {
+            try {
+              if ('Notification' in window) {
+                const perm = await Notification.requestPermission();
+                if (perm === 'granted') {
+                  state.notificationsEnabled = true;
+                  showToast('Browser notifications enabled.', 'emerald');
+                } else {
+                  state.notificationsEnabled = false;
+                  showToast('Browser notifications blocked; using in-app alerts.', 'amber');
+                }
+              } else {
+                showToast('Browser notifications unavailable; using in-app alerts.', 'amber');
+              }
+            } catch (e) {
+              showToast('Using in-app sound & visual alerts.', 'amber');
+            }
+          } else {
+            state.notificationsEnabled = false;
+          }
+          saveState();
+          syncInputs();
+        });
+
+        // SOS Modal
+        document.getElementById('btn-open-sos').addEventListener('click', () => {
+          sosDelayRemaining = 300;
+          stopSosSession();
+          const modal = document.getElementById('modal-sos');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+
+        document.getElementById('btn-close-sos').addEventListener('click', () => {
+          stopSosSession();
+          const modal = document.getElementById('modal-sos');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+
+        document.getElementById('btn-sos-toggle').addEventListener('click', () => {
+          if (sosRunning) stopSosSession();
+          else startSosSession();
+        });
+
+        document.getElementById('btn-sos-success').addEventListener('click', () => {
+          stopSosSession();
+          const modal = document.getElementById('modal-sos');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          state.logs.push({
+            id: 'log_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            type: 'resist',
+            ts: Date.now()
+          });
+          playChime();
+          saveState();
+          renderAll();
+          showToast('Awesome! Craving wave defeated and logged.', 'emerald');
+        });
+
+        // Reset Modal
+        document.getElementById('btn-open-reset').addEventListener('click', () => {
+          const modal = document.getElementById('modal-reset');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+
+        document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+          const modal = document.getElementById('modal-reset');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+
+        document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+          state = { ...DEFAULT_STATE };
+          saveState();
+          const modal = document.getElementById('modal-reset');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          renderAll();
+          showToast('All data reset to defaults.', 'teal');
+        });
+      }
+
+      // --- PWA Install Prompt & Offline Service Worker ---
+      let deferredInstallPrompt = null;
+      const installBtn = document.getElementById('btn-install-app');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installBtn) installBtn.classList.remove('hidden');
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          try {
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+              showToast('LAST OF US installed to your device!', 'emerald');
+            }
+          } catch (err) {
+            // Ignore prompt errors
+          }
+          deferredInstallPrompt = null;
+          installBtn.classList.add('hidden');
+        });
+      }
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (installBtn) installBtn.classList.add('hidden');
+        showToast('App installed! You can now open LAST OF US offline.', 'emerald');
+      });
+
+      window.addEventListener('offline', () => {
+        showToast('You are offline. Changes are saved locally on this device.', 'amber');
+      });
+
+      window.addEventListener('online', () => {
+        showToast('Back online.', 'teal');
+      });
+
+      function registerServiceWorker() {
+        try {
+          const isHostable = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+          if (isHostable && 'serviceWorker' in navigator && document.querySelector('link[rel="manifest"]')) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+          }
+        } catch (err) {
+          // Ignore registration errors in restricted contexts
+        }
+      }
+
+      // --- Init ---
+      window.onload = function () {
+        registerServiceWorker();
+        bindEvents();
+        renderAll();
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => updateTimerUI(), 1000);
+      };
+    })();
+  </script>
+</body>
+</html>
